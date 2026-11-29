@@ -2,6 +2,8 @@
 
 FluoJo brings flow cytometry-style gating to whole-mount fluorescence imaging. Starting with Cellpose-derived per-cell measurements and a labelled mask TIFF, it corrects fluorescence intensities for a fitted Z-depth trend, lets you select cell populations in 1D and 2D plots, and maps those selections onto a 3D view of cell centroids.
 
+<img width="1234" height="809" alt="Screenshot 2026-11-29 at 01 41 37" src="https://github.com/user-attachments/assets/8bed75a8-78c6-4f79-9c2d-887ee3469d6a" />
+
 The current workflow uses the Python scripts in [`main/`](main/). Run the preparation script first, then choose **v6 for stable use** or **v9 for the latest HTML export features**.
 
 | Step / version | Script | Purpose |
