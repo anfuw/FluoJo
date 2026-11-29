@@ -1,0 +1,82 @@
+import pandas as pd
+import numpy as np
+from pathlib import Path
+import matplotlib.pyplot as plt
+import seaborn as sns
+import os
+# 1. Define the directory where your analysis results are saved
+current_dir = Path(os.getcwd())
+results_dir = current_dir / "interactive_quantification_results"
+
+print(f"Reading results from {results_dir}")
+# 2. Iterate through all the exported analysis CSVs
+summary_data = []
+for csv_path in results_dir.glob("*_analysis_results.csv"):
+    # Extract a clean sample name from the file name
+    sample_name = csv_path.name.replace("_analysis_results.csv", "")
+    df = pd.read_csv(csv_path)
+
+    # Identify GFP+ and GFP- PGCs directly from the three gate columns
+    df["GFP+_PGC"] = (
+        (df["PGC"] == 1) & (df["GFP+"] == 1)
+    ).astype(int)
+    df["GFP-_PGC"] = (
+        (df["PGC"] == 1) & (df["GFP+"] == 0)
+    ).astype(int)
+    
+    # Initialize the dictionary WITHOUT Total_Cells
+    sample_counts = {
+        'Sample': sample_name, 
+        'Epi': 0,
+        'GFP+': 0,
+        'Total_PGCs': 0,
+        'GFP+_PGCs': 0,
+        'GFP-_PGCs': 0
+    }
+    
+    # Identify the base gate columns by exact name
+    for col in df.columns:
+        if col == "PGC":
+            sample_counts['Total_PGCs'] = df[col].sum()
+        elif col == "Epi":
+            sample_counts['Epi'] = df[col].sum()
+        elif col == "GFP+":
+            sample_counts['GFP+'] = df[col].sum()
+
+    sample_counts['GFP+_PGCs'] = df["GFP+_PGC"].sum()
+    sample_counts['GFP-_PGCs'] = df["GFP-_PGC"].sum()
+
+    processed_path = csv_path.with_name(f"{csv_path.stem}_processed.csv")
+    df.to_csv(processed_path, index=False)
+
+    summary_data.append(sample_counts)
+
+# Convert the list of dictionaries into a single master DataFrame
+summary_df = pd.DataFrame(summary_data).fillna(0)
+
+# Make integers look clean for the count columns
+cols_to_convert = summary_df.columns.drop('Sample')
+summary_df[cols_to_convert] = summary_df[cols_to_convert].astype(int)
+
+# Calculate chimerism (GFP+ / Epi)
+# Using a lambda function to safely handle potential DivisionByZero if Epi is 0
+summary_df['chimerism'] = summary_df.apply(
+    lambda row: row['GFP+'] / row['Epi']*100 if row['Epi'] > 0 else 0.0, 
+    axis=1
+)
+summary_df['PGC_chimerism'] = summary_df.apply(
+    lambda row: row['GFP+_PGCs'] / row['Total_PGCs']*100 if row['Total_PGCs'] > 0 else 0.0, 
+    axis=1
+)
+summary_df['relative_contribution'] = summary_df.apply(
+    lambda row: row['PGC_chimerism'] / row['chimerism'] if row['chimerism'] > 0 else 0.0, 
+    axis=1
+)
+
+# Export and display the final pooled results
+output_path = current_dir / "PGC_GFP_Summary.csv"
+summary_df.to_csv(output_path, index=False)
+
+print(f"✅ Successfully pooled {len(summary_df)} samples.")
+print(f"💾 Master summary saved to: {output_path.name}\n")
+print(summary_df.to_string())
