@@ -233,4 +233,5 @@ To customise folders or naming conventions, edit `data_dir` and `csv_suffix` in 
 - [`misc/`](misc/): additional analysis scripts outside this workflow; they may require different inputs or dependencies.
 - `Cellpose_output/` and `interactive_quantification_results/`: local data and analysis outputs, excluded from Git by `.gitignore`.
 
+## Note
 This project was developed with AI-assisted coding, with AI tools supporting code development and documentation.
